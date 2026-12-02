@@ -13,5 +13,8 @@
   "type": "commonjs",
   "dependencies": {
     "@mermaid-js/mermaid-cli": "^12.0.0"
+  },
+  "allowScripts": {
+    "puppeteer@25.12.0": true
   }
 }

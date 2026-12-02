@@ -67,10 +67,43 @@ mdToPDF/
 | --- | --- |
 | [Pandoc](https://pandoc.org/installing.html) | refer to [one of my blog post](https://blog.jianyuewushuang.top/2026/05/09/pandoc%E6%8A%80%E6%9C%AF%E6%96%87%E6%A1%A3/) for the installation |
 | [TeX Live](https://www.tug.org/texlive/) | refer to [my another blog post](https://blog.jianyuewushuang.top/2026/03/26/LaTex%E6%8A%80%E6%9C%AF%E6%96%87%E6%A1%A3/) for the installation |
-| [Node.js](https://nodejs.org/) | only required for rendering Mermaid diagrams. Run `npm install` in the project root to locally install `@mermaid-js/mermaid-cli` (its Puppeteer dependency automatically downloads Chromium on first run) |
+| [Node.js](https://nodejs.org/) | only required for rendering Mermaid diagrams. Run `npm install` in the project root to locally install `@mermaid-js/mermaid-cli`; it depends on Puppeteer, which downloads `chrome-headless-shell` during installation. npm 12 may block install scripts — see "Mermaid CLI installation troubleshooting" below. |
 | Fonts | `SimSun`, `Source Sans 3`, `Noto Color Emoji`, `FreeSans`, `DejaVu Sans` |
 
 Font notes: `SimSun` is used for Chinese body text; `Source Sans 3` is the Latin main font; `Noto Color Emoji / FreeSans / DejaVu Sans` form the emoji and special-symbol fallback chain.
+
+### Mermaid CLI installation troubleshooting (npm 12 / interrupted download)
+
+`npm install` only installs the Node packages; `mermaid-cli` also needs Puppeteer to download `chrome-headless-shell` before it can render diagrams. npm 12 can block Puppeteer's `postinstall`. If the build reports `Could not find chrome-headless-shell`, allow the script and rerun the installation:
+
+```bash
+npm install-scripts approve puppeteer
+npm rebuild puppeteer
+```
+
+If `npm rebuild puppeteer` fails with `code 13` / `unsettled top-level await`, the browser archive download was probably interrupted and left an incomplete cache. Clear the cache and install only `chrome-headless-shell` (the full Chrome download is not needed again):
+
+```bash
+# run from the project root
+CACHE_DIR="${PUPPETEER_CACHE_DIR:-$HOME/.cache/puppeteer}"
+rm -rf "$CACHE_DIR/chrome-headless-shell"
+
+./node_modules/.bin/puppeteer browsers install chrome-headless-shell
+```
+
+If the download fails on a restricted network, use a mirror:
+
+```bash
+PUPPETEER_DOWNLOAD_BASE_URL=https://cdn.npmmirror.com/binaries/chrome-for-testing \
+  ./node_modules/.bin/puppeteer browsers install chrome-headless-shell
+```
+
+Verify the installation with a minimal diagram:
+
+```bash
+printf 'flowchart LR\n  A --> B\n' > /tmp/probe.mmd
+./node_modules/.bin/mmdc --input /tmp/probe.mmd --output /tmp/probe.svg
+```
 
 ### Linux / macOS notes
 

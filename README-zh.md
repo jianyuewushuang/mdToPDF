@@ -70,11 +70,44 @@ mdToPDF/
 | --- | --- |
 | [Pandoc](https://pandoc.org/installing.html) | 安装教程可参考[我写的一篇博文](https://blog.jianyuewushuang.top/2026/05/09/pandoc%E6%8A%80%E6%9C%AF%E6%96%87%E6%A1%A3/) |
 | [TeX Live](https://www.tug.org/texlive/) | 安装教程可参考[我写的另一篇博文](https://blog.jianyuewushuang.top/2026/03/26/LaTex%E6%8A%80%E6%9C%AF%E6%96%87%E6%A1%A3/) |
-| [Node.js](https://nodejs.org/zh-cn) | 仅渲染 Mermaid 图表时需要。在项目根目录执行 `npm install` 即可本地安装 `@mermaid-js/mermaid-cli`（其依赖 Puppeteer 会在首次运行时自动下载 Chromium） |
+| [Node.js](https://nodejs.org/zh-cn) | 仅渲染 Mermaid 图表时需要。在项目根目录执行 `npm install` 即可本地安装 `@mermaid-js/mermaid-cli`；它依赖 Puppeteer，安装时会下载 `chrome-headless-shell`。npm 12 可能拦截安装脚本，详见下方“Mermaid-cli 安装排障”。 |
 | 字体 | `SimSun`、`Source Sans 3`、`Noto Color Emoji`、`FreeSans`、`DejaVu Sans` |
 
 字体说明：`SimSun`用于中文正文；`Source Sans 3` 为西文主字体；
 `Noto Color Emoji / FreeSans / DejaVu Sans` 组成 emoji 与特殊符号的回退链。
+
+### Mermaid-cli 安装排障（npm 12 / 下载中断）
+
+`npm install` 只会安装 Node 包；`mermaid-cli` 还需要 Puppeteer 下载 `chrome-headless-shell` 才能渲染图表。npm 12 可能拦截 Puppeteer 的 `postinstall`。如果构建时提示 `Could not find chrome-headless-shell`，先允许脚本并重新运行安装：
+
+```bash
+npm install-scripts approve puppeteer
+npm rebuild puppeteer
+```
+
+如果 `npm rebuild puppeteer` 报 `code 13` / `unsettled top-level await`，通常是浏览器压缩包下载中断，缓存里留下了不完整文件。清掉缓存后只重装 `chrome-headless-shell`（无需重新下载完整 Chrome）：
+
+```bash
+# 在项目根目录执行
+CACHE_DIR="${PUPPETEER_CACHE_DIR:-$HOME/.cache/puppeteer}"
+rm -rf "$CACHE_DIR/chrome-headless-shell"
+
+./node_modules/.bin/puppeteer browsers install chrome-headless-shell
+```
+
+网络受限导致下载失败时，可使用镜像源：
+
+```bash
+PUPPETEER_DOWNLOAD_BASE_URL=https://cdn.npmmirror.com/binaries/chrome-for-testing \
+  ./node_modules/.bin/puppeteer browsers install chrome-headless-shell
+```
+
+安装后用最小图表验证：
+
+```bash
+printf 'flowchart LR\n  A --> B\n' > /tmp/probe.mmd
+./node_modules/.bin/mmdc --input /tmp/probe.mmd --output /tmp/probe.svg
+```
 
 ### Linux / macOS 环境补充
 
